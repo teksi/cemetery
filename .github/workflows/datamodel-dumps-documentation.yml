@@ -12,6 +12,8 @@ on:
     branches:
       - main
     paths:
+      - docker-compose.yml
+      - '.env.example'
       - datamodel/**
       - '.github/workflows/datamodel-dumps-documentation.yml'
   workflow_dispatch:
@@ -27,11 +29,11 @@ on:
 jobs:
   datamodel-dumps:
     name: Create dumps and schemaspy of datamodel
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     env:
       PGSERVICE: pg_tce
       DB_NAME: tce
-      # DEMO_DATA: Aletsch
+      DEMO_DATA: Aletsch
       COMPOSE_PROFILES: schemaspy
       COMPOSE_PROJECT_NAME: cemetery
 
@@ -39,7 +41,7 @@ jobs:
       fail-fast: false
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Setup env
         run: cp .env.example .env
@@ -47,10 +49,12 @@ jobs:
       - name: Initialize container
         run: |
           docker compose up -d --build
-          until docker compose exec db pg_isready -U postgres; do
-            echo "Waiting for PostgreSQL to be ready..."
-            sleep 3
-          done
+          timeout 120s bash -c '
+            until docker compose exec -T db pg_isready -h 127.0.0.1 -U postgres; do
+              echo "Waiting for PostgreSQL to be ready..."
+              sleep 3
+            done
+          '
           docker compose exec db createdb -U postgres ${DB_NAME}
           # docker compose exec db createdb -U postgres ${DB_NAME}_demo
           docker compose run pum -vvv -p ${PGSERVICE} -d datamodel install -p SRID 2056
