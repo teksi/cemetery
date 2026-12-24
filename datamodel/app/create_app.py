@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+from __future__ import annotations
+
 import logging
 import os
 import re
@@ -75,12 +76,12 @@ class Hook(HookBase):
         # Roles
         self.run_sql_files_in_folder(self.cwd / "roles")
 
-    def run_sql_file(self, file_path: str, variables: dict = None):
+    def run_sql_file(self, file_path: str, variables: dict | None = None):
         with open(file_path) as f:
             sql = f.read()
         self.run_sql(sql, variables)
 
-    def run_sql(self, sql: str, variables: dict = None):
+    def run_sql(self, sql: str, variables: dict | None = None):
         if variables is None:
             variables = {}
         if (
